@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: bond-pricing-engine
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/bond_pricing}
+    username: ${SPRING_DATASOURCE_USERNAME:yubi}
+    password: ${SPRING_DATASOURCE_PASSWORD:yubi_secret}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+bond:
+  bulk:
+    concurrency: ${BOND_BULK_CONCURRENCY:8}
+    queue-capacity: ${BOND_BULK_QUEUE_CAPACITY:2048}
+    max-batch-size: ${BOND_BULK_MAX_BATCH_SIZE:1000}
+    timeout-seconds: ${BOND_BULK_TIMEOUT_SECONDS:30}

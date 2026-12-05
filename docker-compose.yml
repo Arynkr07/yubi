@@ -1,0 +1,48 @@
+services:
+  postgres:
+    image: postgres:16.8-alpine
+    container_name: yubi-bond-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-bond_pricing}
+      POSTGRES_USER: ${POSTGRES_USER:-yubi}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-yubi_secret}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - bond_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-yubi} -d ${POSTGRES_DB:-bond_pricing}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: yubi-bond-pricing-engine
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-bond_pricing}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-yubi}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-yubi_secret}
+      BOND_BULK_CONCURRENCY: ${BOND_BULK_CONCURRENCY:-8}
+      BOND_BULK_QUEUE_CAPACITY: ${BOND_BULK_QUEUE_CAPACITY:-2048}
+      BOND_BULK_MAX_BATCH_SIZE: ${BOND_BULK_MAX_BATCH_SIZE:-1000}
+      BOND_BULK_TIMEOUT_SECONDS: ${BOND_BULK_TIMEOUT_SECONDS:-30}
+      JAVA_OPTS: ${JAVA_OPTS:--Xms256m -Xmx1024m -XX:+UseG1GC}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  bond_pg_data:
